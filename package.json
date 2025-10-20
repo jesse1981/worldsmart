@@ -1,0 +1,26 @@
+{
+  "name": "worldsmart",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "store_refresh": "node -e \"console.log(require('./index').handler.store_refresh({\"store_id\":\"21782\"}));\"",
+    "export_registered": "node -e \"console.log(require('./index').handler.export_registered({}));\"",
+    "register_batch": "node -e \"console.log(require('./index').handler.register_batch({}));\"",
+    "resolve_failures": "node -e \"console.log(require('./index').handler.resolve_failures({}));\""
+  },
+  "author": "Jesse Bryant",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-glue": "^3.245.0",
+    "@aws-sdk/client-sfn": "^3.245.0",
+    "@aws-sdk/util-dynamodb": "^3.245.0",
+    "aws-sdk": "^2.1691.0",
+    "axios": "^1.2.2",
+    "dotenv": "^16.0.3",
+    "mysql": "^2.18.1",
+    "node-fetch": "2.6",
+    "zlib": "^1.0.5"
+  }
+}

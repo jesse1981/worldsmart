@@ -1,0 +1,9 @@
+node_modules
+*.zip
+debug.log
+.serverless
+keys
+.env
+data
+re-process
+*.csv

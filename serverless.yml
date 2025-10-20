@@ -1,0 +1,102 @@
+service: worldsmart
+
+frameworkVersion: '3'
+
+custom:
+  db-serv:
+    staging: "pimv2-dev.cutausuqvana.ap-southeast-2.rds.amazonaws.com"
+    prod: "pimv2-cluster.cluster-cutausuqvana.ap-southeast-2.rds.amazonaws.com"
+  ws-guid:
+    staging: "B9243D87-1E34-42DC-B1DD-30D0E48F7053"
+    prod: "B9243D87-1E34-42DC-B1DD-30D0E48F7053"
+  ws-host:
+    staging: "test.smartrewards.com.au/api/api/igarewards"
+    prod: "www.myigacard.com.au/api/api/igarewards"
+  nofification-arn:
+    staging: "arn:aws:sns:ap-southeast-2:784248028785:worldsmart-staging"
+    prod: "arn:aws:sns:ap-southeast-2:784248028785:worldsmart"
+  sqs-url:
+    staging: "https://sqs.ap-southeast-2.amazonaws.com/784248028785/CustomerUpdateQueuestaging"
+    prod: "https://sqs.ap-southeast-2.amazonaws.com/784248028785/CustomerUpdateQueueprod"
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  stage: prod
+  region: ap-southeast-2
+  vpc:
+    securityGroupIds:
+      - sg-085aa7008af2f909c
+    subnetIds:
+      - subnet-09f6a937097874de8
+  environment:
+    ws_guid: ${self:custom.ws-guid.${self:provider.stage}}
+    ws_host: ${self:custom.ws-host.${self:provider.stage}}
+    notification_arn: ${self:custom.nofification-arn.${self:provider.stage}}
+    S3_BUCKET: metcash
+    DB_SERV: ${self:custom.db-serv.${self:provider.stage}}
+    SQS_URL: ${self:custom.sqs-url.${self:provider.stage}}
+    NODE_ENV: ${self:provider.stage}
+  httpApi:
+    cors: true
+  iamRoleStatements:
+    - Effect: "Allow"
+      Action:
+        - "sqs:SendMessage"
+        - "sqs:ReceiveMessage"
+        - "sqs:DeleteMessage"
+        - "sqs:GetQueueAttributes"
+        - "sqs:GetQueueUrl"
+        - "sqs:createqueue"
+      Resource: 
+        - "arn:aws:sqs:ap-southeast-2:784248028785:CustomerUpdateQueue${self:provider.stage}"
+        - "arn:aws:sqs:ap-southeast-2:784248028785:CustomerUpdateQueueDLQ${self:provider.stage}"
+    - Effect: "Allow"
+      Action:
+        - "sns:Publish"
+      Resource: "${self:provider.environment.notification_arn}"
+
+functions:
+  charities_refresh:
+    handler: index.handler.charities_refresh
+    timeout: 600
+    events:
+      - schedule: cron(0 14 * * ? *)
+  charities_list:
+    handler: index.handler.charities_list
+    timeout: 10
+    events:
+      - httpApi:
+          method: GET
+          path: /charities
+  customer_update:
+    handler: index.handler.customer_update
+    timeout: 30
+    events:
+      - httpApi:
+          method: PUT
+          path: /customer
+      - sqs:
+          arn: arn:aws:sqs:ap-southeast-2:784248028785:CustomerUpdateQueue${self:provider.stage}
+  store_refresh:
+    handler: index.handler.store_refresh
+    timeout: 900
+    memorySize: 1024
+    ephemeralStorageSize: 2048
+  points_refresh:
+    handler: index.handler.points_refresh
+    timeout: 900
+    events:
+      - schedule: cron(0 15 * * ? *)
+  audit_sync:
+    handler: index.handler.audit_sync
+    timeout: 300
+    events:
+      - schedule: cron(0 0 * * ? *) # 10am AEST
+  batch:
+    handler: index.handler.register_batch
+    timeout: 900
+    events:
+      - httpApi:
+          method: POST
+          path: /batch
